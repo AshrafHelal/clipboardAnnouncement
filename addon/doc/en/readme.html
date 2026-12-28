@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clipboard Announcement 1.2 — User guide</title>
+<style>
+:root { color-scheme: light dark; font: 1.125rem/1.75 system-ui, sans-serif; }
+body { max-width: 44rem; margin: 2rem auto; padding-inline: 1rem; }
+kbd { white-space: nowrap; font-weight: bold; }
+</style>
+</head>
+<body>
+<main>
+<h1>Clipboard Announcement 1.2</h1>
+<p>Clipboard Announcement is an advanced NVDA add-on designed to provide accurate and responsive speech and braille feedback for clipboard operations and editing commands across a wide range of applications and user interfaces.</p>
+
+<h2>What makes Clipboard Announcement different?</h2>
+<p>The add-on is built around a simple principle: <strong>announce the result of an operation, not just the keystroke.</strong></p>
+<p>Rather than assuming that an operation has succeeded simply because its keyboard shortcut was pressed, Clipboard Announcement uses multiple verification methods tailored to the application and the control in use. This approach aims to minimize false announcements while preserving legitimate feedback wherever possible.</p>
+<p>Special attention has been given to scenarios where successful operations can be difficult to detect, including replacing text with identical content, working with formatted text, spreadsheet cells and ranges, files, and email attachments.</p>
+
+<h2>Features</h2>
+<ul>
+<li>Feedback for copy, cut, paste, undo, redo, and select all.</li>
+<li>Distinction between copied text and items where supported.</li>
+<li>Application-specific verification of operation results.</li>
+<li>Support for repeated pastes and identical-content replacements.</li>
+<li>Support for file and folder operations and email attachments.</li>
+<li>Speech and braille feedback.</li>
+<li>Standard keyboard shortcuts with no additional configuration required.</li>
+<li>English and Arabic language support.</li>
+</ul>
+
+<h2>Keyboard shortcuts</h2>
+<ul>
+<li>Copy: <kbd>Ctrl+C</kbd>.</li>
+<li>Cut: <kbd>Ctrl+X</kbd>.</li>
+<li>Paste: <kbd>Ctrl+V</kbd>.</li>
+<li>Undo: <kbd>Ctrl+Z</kbd>.</li>
+<li>Redo: <kbd>Ctrl+Y</kbd> or <kbd>Ctrl+Shift+Z</kbd>, depending on the application.</li>
+<li>Select all: <kbd>Ctrl+A</kbd>.</li>
+</ul>
+
+<h2>Compatibility and testing</h2>
+<p>Clipboard Announcement has undergone extensive testing across different applications and environments, including:</p>
+<ul>
+<li>Windows Notepad and standard editing controls.</li>
+<li>Google Chrome, Microsoft Edge, and Mozilla Firefox.</li>
+<li>Web pages, search fields, plain-text and rich-text editors.</li>
+<li>Microsoft Office, including Excel and classic Outlook.</li>
+<li>Windows File Explorer, file operations, and email attachments.</li>
+</ul>
+<p>Testing has covered a variety of scenarios, including repeated commands, rejected operations, and large data transfers. NVDA's speech output pipeline was also monitored during testing to evaluate announcement accuracy and timing.</p>
+
+<h2>Performance and responsiveness</h2>
+<p>Clipboard Announcement has been carefully designed to preserve NVDA's responsiveness by minimizing unnecessary processing and performing verification efficiently. Feedback is delivered as promptly as the application's response and the available verification information allow.</p>
+
+<h2>Privacy</h2>
+<p>The add-on does not read the clipboard contents to detect clipboard changes and does not transmit user data to external servers.</p>
+
+<h2>Note</h2>
+<p>Verification capabilities depend on the information exposed by each application through its accessibility interfaces. As a result, announcement accuracy and timing may vary in certain environments. If you hear no feedback, check the destination before repeating a paste.</p>
+</main>
+</body>
+</html>

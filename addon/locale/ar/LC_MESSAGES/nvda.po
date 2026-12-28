@@ -1,0 +1,65 @@
+# Arabic translations for Clipboard Announcement.
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Item/Text refers to the clipboard data category, not an item count.
+msgid ""
+msgstr ""
+"Project-Id-Version: Clipboard Announcement 1.0 VerifiedFast FileText\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
+
+msgid "Clipboard Announcement"
+msgstr "إعلانات الحافظة"
+
+msgid "Copied"
+msgstr "تم النسخ"
+
+msgid "Copied Item"
+msgstr "تم نسخ عنصر"
+
+msgid "Copied Text"
+msgstr "تم نسخ نص"
+
+msgid "Copy and verify clipboard update"
+msgstr "نسخ والتحقق من تحديث الحافظة"
+
+msgid "Cut"
+msgstr "تم القص"
+
+msgid "Cut Item"
+msgstr "تم قص عنصر"
+
+msgid "Cut Text"
+msgstr "تم قص نص"
+
+msgid "Cut and verify clipboard update"
+msgstr "قص والتحقق من تحديث الحافظة"
+
+msgid "Paste and verify content change"
+msgstr "لصق والتحقق من تغير المحتوى"
+
+msgid "Pasted"
+msgstr "تم اللصق"
+
+msgid "Redo"
+msgstr "تمت الإعادة"
+
+msgid "Redo and verify content change"
+msgstr "إعادة والتحقق من تغير المحتوى"
+
+msgid "Select all"
+msgstr "تم تحديد الكل"
+
+msgid "Select all and verify selection"
+msgstr "تحديد الكل والتحقق من التحديد"
+
+msgid "Selection deleted, clipboard empty"
+msgstr "حُذف التحديد، الحافظة فارغة"
+
+msgid "Undo"
+msgstr "تم التراجع"
+
+msgid "Undo and verify content change"
+msgstr "تراجع والتحقق من تغير المحتوى"

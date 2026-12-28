@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# The released archive contains both CRLF and LF files. Keep their original bytes.
+addon/** -text
+*.mo binary
