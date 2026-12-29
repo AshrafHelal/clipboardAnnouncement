@@ -719,12 +719,28 @@ class EditChecks:
     def _sameTextEdit(self, p, sample, target, focus):
         """Check an inverse range, an unsampled gap or a line break with an unchanged digest."""
         history = getattr(p, "ia2History", None)
+        signal = getattr(p, "browserEventQueued", False)
+        copied = getattr(p, "largeCopy", None)
+        if not signal and copied and getattr(p, "replacementCaret", False) and not p.protected:
+            # Chromium can expose only a caret event for an identical edit.
+            # The corresponding range and digest must still match below.
+            start = p.inverseStart if hasattr(p, "inverseStart") else p.browserSentAt
+            signal = (0 <= p.replacementCaretAt - start <= BrowserEdits.QUEUE_LIMIT
+                      and monotonic() - start <= BrowserEdits.QUEUE_LIMIT
+                      and p.officeMouseTime == self._officeMouseTime()
+                      and (history or copied is self._fieldFingerprint)
+                      and copied.matches(p, copied.sequence))
         if (history and history is self._barHistory and p.historySent and not p.lastError
             and sample.bounds == sample.expectedBounds and target is p.obj and p.generation == self._inputGeneration
             and history.current(target, self._officeMouseTime())):
+            if (history.renderer or history.largeCopy) and (
+                not signal or focus is not target or getattr(p, "overlap", ())
+                or history.renderer and self._browserEdits.isEcho(p)
+            ):
+                return False
             p.ia2Restored = True
             return True
-        if (not getattr(p, "browserEventQueued", False) or p.lastError or getattr(p, "overlap", ())
+        if (not signal or p.lastError or getattr(p, "overlap", ())
             or target is not focus or focus is not p.obj):
             return False
         # A long replacement may change only an unsampled gap. Never
@@ -737,6 +753,7 @@ class EditChecks:
                 and self._repeatTarget(focus) == p.repeatTarget and clipboardHasText()
                 and not self._browserEdits.isEcho(p)):
                 sample.evidence = "ia2"
+                p.largeReplacement = sample.unconfirmedSelection == ("ia2", 0, sample.document.length)
                 return True
         # Chromium can replace the sole <br> with a pasted line break.
         if not getattr(p, "emptyParagraph", None) or monotonic() - p.browserSentAt > BrowserEdits.QUEUE_LIMIT:

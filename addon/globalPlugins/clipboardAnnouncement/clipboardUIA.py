@@ -128,8 +128,6 @@ def automationClient():
 
     with _comApartment():
         client = CreateObject(CUIAutomation8, interface=IUIAutomation2)
-        client.ConnectionTimeout = 300
-        client.TransactionTimeout = 300
         try:
             yield client, IUIAutomationTextPattern
         finally:
@@ -163,6 +161,26 @@ class Read:
             return None
         except CancelledError:
             return None
+
+    def fallbackResult(self):
+        # On Windows a Future timeout can overshoot by a scheduler tick.
+        # Race completion against the same deadline, without changing system
+        # timer resolution. The callback owns the event even after cancellation.
+        if not self.result.done():
+            try:
+                import win32event
+                timer = win32event.CreateWaitableTimerEx(
+                    None, None, win32event.CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, win32event.TIMER_ALL_ACCESS,
+                )
+                ready = win32event.CreateEvent(None, True, False, None)
+                self.result.add_done_callback(lambda _: win32event.SetEvent(ready))
+                remaining = self.deadline - monotonic()
+                if remaining > 0:
+                    win32event.SetWaitableTimer(timer, -max(1, int(remaining * 10_000_000)), 0, None, None, False)
+                    win32event.WaitForMultipleObjects((ready, timer), False, int(remaining * 1000) + 1)
+            except Exception:
+                pass  # Older Windows/pywin32: beforeKey uses only the time left.
+        return self.beforeKey()
 
     def requireTime(self):
         if self.cancelled.is_set() or monotonic() >= self.deadline or observationBlocked():
@@ -319,13 +337,15 @@ class Reader:
 
 
 _textReader = None
+_textFallbackReader = None
 
 
 def closeTextReader():
-    global _textReader
-    if _textReader is not None:
-        _textReader.close()
-        _textReader = None
+    global _textReader, _textFallbackReader
+    for reader in (_textReader, _textFallbackReader):
+        if reader is not None:
+            reader.close()
+    _textReader = _textFallbackReader = None
 
 
 def readProvider(provider, function, *args):
@@ -341,7 +361,7 @@ def readProvider(provider, function, *args):
 
 def readResolved(resolve, function, *args):
     """Resolve a saved UIA range or an interface in the reader's own apartment."""
-    global _textReader
+    global _textReader, _textFallbackReader
     if observationBlocked():
         raise TimeoutError
     if _textReader is None:
@@ -359,7 +379,19 @@ def readResolved(resolve, function, *args):
             return NotImplemented
 
     job = _textReader.submit(read, timeout=0.020)
-    result = job.beforeKey() if job is not None else None
+    if job is not None:
+        result = job.beforeKey()
+    else:
+        # A cancelled COM call can outlive the edit. Give a new read one
+        # bounded worker, never retry a submitted read or queue behind it.
+        blocked = _textReader._job
+        result = None
+        if blocked and blocked.cancelled.is_set() and monotonic() - blocked.started >= AFTER_KEY:
+            if _textFallbackReader is None:
+                _textFallbackReader = Reader(msaaClient, eager=False)
+            job = _textFallbackReader.submit(read, timeout=0.020)
+            if job is not None:
+                result = job.fallbackResult()
     if result is None or observationBlocked():
         raise TimeoutError
     if result is NotImplemented:

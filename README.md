@@ -1,4 +1,4 @@
-# Clipboard Announcement 1.2
+# Clipboard Announcement 1.3
 
 Clipboard Announcement is an advanced NVDA add-on designed to provide accurate and responsive speech and braille feedback for clipboard operations and editing commands across a wide range of applications and user interfaces.
 
@@ -33,7 +33,7 @@ Clipboard Announcement has undergone extensive testing across different applicat
 
 Testing has covered a variety of scenarios, including repeated commands, rejected operations, and large data transfers. NVDA's speech output pipeline was also monitored during testing to evaluate announcement accuracy and timing.
 
-Version 1.2 declares NVDA 2025.1 as its minimum and 2026.3 as its last tested
+Version 1.3 declares NVDA 2025.1 as its minimum and 2026.3 as its last tested
 API version.
 
 ## Performance and responsiveness
@@ -46,7 +46,7 @@ The add-on does not read the clipboard contents to detect clipboard changes and 
 
 ## Installation
 
-With NVDA running, open `ClipboardAnnouncement-1.2.nvda-addon`, confirm
+With NVDA running, open `ClipboardAnnouncement-1.3.nvda-addon`, confirm
 installation and restart NVDA when prompted. Use the usual keyboard shortcuts
 in the application. No setup is required.
 Open the add-on's Help action in the NVDA Add-on Store for the offline guide
@@ -83,8 +83,8 @@ failed. Check the destination before repeating a paste.
 
 ### Known limitations
 
-* Some web editors move the caret to the end of the selection when refusing a
-  paste. This can look like a successful replacement with identical text.
+* In a synced folder, paste feedback confirms that the files appeared in File
+  Explorer. Check the sync service separately for upload status.
 * A plain-text web editor intermittently missed feedback for a sequence of
   paste, undo and redo. Repeat tests of the same sequence succeeded.
 * In a simulated Outlook and File Explorer test, unrelated files created with

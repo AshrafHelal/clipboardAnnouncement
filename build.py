@@ -10,8 +10,8 @@ import zlib
 
 
 SOURCE = Path(__file__).resolve().parent / "addon"
-PACKAGE = "ClipboardAnnouncement-1.2.nvda-addon"
-RELEASE_SHA256 = "44025f77cc0b9fb77b8fd46a6458225ae9dc96bb2e8a0f3f1480a7d4c3e15cdf"
+PACKAGE = "ClipboardAnnouncement-1.3.nvda-addon"
+RELEASE_SHA256 = "8c41f7b0e62807561f3467388fdf01b66a833ccddd65b42510ff73213bff08af"
 
 
 def build():
@@ -25,7 +25,7 @@ def build():
     }
     modules = list((SOURCE / "globalPlugins/clipboardAnnouncement").glob("*.py"))
     if len(modules) != 33 or not any(p.name == "__init__.py" for p in modules):
-        raise ValueError("Expected the 33 Python modules of version 1.2")
+        raise ValueError("Expected the 33 Python modules of version 1.3")
     files.update(p.relative_to(SOURCE).as_posix() for p in modules)
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:

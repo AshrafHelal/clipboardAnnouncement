@@ -120,6 +120,7 @@ class Proof:
     viewTotal: int | None = None
     viewSelection: frozenset = frozenset()
     closedBatch: tuple | None = None
+    crossCopy: Source | None = None
 
     def matchesUnselected(self, view, selected, result):
         # Users Files can leave the previous selection intact, even when nonempty.
@@ -142,6 +143,7 @@ class Proof:
 
     def result(self, cancelled):
         readings = []
+        truncated = False
         for path, expected, old in zip(self.paths, self.expected, self.before):
             if cancelled.is_set():
                 return None
@@ -157,8 +159,17 @@ class Proof:
                 # copy. The other half of this proof checks the old path is gone.
                 if value is None or not value.directory or (value.device, value.inode) != (expected.device, expected.inode):
                     return None
-            elif value is None or value.data != expected.data or not closedForWriting(path):
-                return None
+            else:
+                if value is None:
+                    return None
+                if value.data != expected.data:
+                    # Some volumes discard sub-millisecond precision. Accept only
+                    # exact truncation, never a tolerance around the original time.
+                    if not self.crossCopy or value.data != (expected.size, expected.modified // 1_000_000 * 1_000_000):
+                        return None
+                    truncated = True
+                if not closedForWriting(path):
+                    return None
             if self.finalized and expected is not None:
                 if not value.inode or not expected.inode:
                     return None
@@ -181,6 +192,13 @@ class Proof:
             if self.action == "paste" and expected is not None and old is not None and value == old:
                 return None
             readings.append(value)
+        if truncated:
+            if any(self.before):
+                return None
+            for original, expected, value in zip(self.crossCopy.paths, self.expected, readings, strict=True):
+                if (cancelled.is_set() or not (expected.device and expected.inode and value.device and value.inode)
+                    or expected.device == value.device or fileInfo(original) != expected):
+                    return None
         if self.crossVolumeFolder:
             folder = fileInfo(ntpath.dirname(self.paths[0]), allowDirectory=True)
             if not folder or not folder.directory or (folder.device, folder.inode) != self.crossVolumeFolder:
@@ -453,9 +471,10 @@ def _baseline(key, destination, action, source, record, rename, deadline):
             paths += source.paths
             before.extend(expected)
             expected.extend([None] * len(source.paths))
+        crossCopy = not source.cut and not source.finalized and len(drives) == 2
         return Proof(key, paths, tuple(before), tuple(expected), action,
                      duplicate=source if duplicate else None, finalized=source if source.finalized else None,
-                     crossVolumeFolder=crossVolumeFolder)
+                     crossVolumeFolder=crossVolumeFolder, crossCopy=source if crossCopy else None)
     if rename is not None:
         rename = _focusedPath(rename, deadline)
         if not rename or monotonic() >= deadline:

@@ -512,6 +512,14 @@ class ApplicationCommands:
             if current is None or current.key != pending.fileProof.key or (pending.folder is not None and not self._sameFocus(pending, focus=focus, shellContext=current)):
                 return
             selectedSource = getattr(pending.fileProof, "duplicate", None) or getattr(pending.fileProof, "attachments", None)
+            crossCopy = getattr(pending.fileProof, "crossCopy", None)
+            if crossCopy and any(item.modified != original.modified
+                                 for item, original in zip(result, pending.fileProof.expected, strict=True)):
+                # Reduced timestamp precision also requires Explorer to select
+                # the exact new batch in the original view and clipboard generation.
+                if _clipboardInUse():
+                    return
+                selectedSource = crossCopy
             finalized = getattr(pending.fileProof, "finalized", None)
             if finalized:
                 sequence = _user32.GetClipboardSequenceNumber()

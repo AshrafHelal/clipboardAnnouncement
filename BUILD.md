@@ -1,4 +1,4 @@
-# Building version 1.2
+# Building version 1.3
 
 Use CPython 3.13.17 with zlib 1.3.1 to reproduce the Windows release.
 No additional Python packages, running NVDA instance or network access are
@@ -10,7 +10,7 @@ To build in memory and compare the SHA-256 digest with the release:
 python build.py --check
 ```
 
-To write `ClipboardAnnouncement-1.2.nvda-addon` in the current directory:
+To write `ClipboardAnnouncement-1.3.nvda-addon` in the current directory:
 
 ```console
 python build.py
@@ -31,9 +31,9 @@ msgfmt --check -o addon/locale/ar/LC_MESSAGES/nvda.mo addon/locale/ar/LC_MESSAGE
 
 ## Reference artifact
 
-* File: `ClipboardAnnouncement-1.2.nvda-addon`
-* Size: 197356 bytes
-* SHA-256: `44025f77cc0b9fb77b8fd46a6458225ae9dc96bb2e8a0f3f1480a7d4c3e15cdf`
+* File: `ClipboardAnnouncement-1.3.nvda-addon`
+* Size: 199592 bytes
+* SHA-256: `8c41f7b0e62807561f3467388fdf01b66a833ccddd65b42510ff73213bff08af`
 
 The archive uses sorted member names, fixed ZIP timestamps and DEFLATE
 level 9. Preserve the original line endings as specified in `.gitattributes`.

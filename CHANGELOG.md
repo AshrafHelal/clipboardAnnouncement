@@ -1,5 +1,14 @@
 # Changes
 
+## 1.3
+
+* Restore feedback for paste, undo and redo when replacing a large selection
+  with identical text in web editors, including Chrome, Edge and Firefox.
+* Improve paste feedback in File Explorer when copying new files between
+  drives that store modification times with different precision.
+* Preserve NVDA's UI Automation timeouts and let a new text check proceed
+  when an earlier cancelled check is still blocked in an application.
+
 ## 1.2
 
 * Improve confirmation of web pastes that replace selected formatted text

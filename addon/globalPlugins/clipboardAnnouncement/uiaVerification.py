@@ -113,7 +113,6 @@ def watchAddress(resolve, check, run, deliver):
         return
     check()
     client = CreateObject(UIAHandler.CUIAutomation8, interface=UIAHandler.IUIAutomation2)
-    client.ConnectionTimeout = client.TransactionTimeout = 300
     cache = client.CreateCacheRequest()
     for prop in (30008, 30019):  # HasKeyboardFocus, IsPassword
         cache.AddProperty(prop)

@@ -69,9 +69,13 @@ class NativeCopyNotifications:
                     # Mark the command at enqueue, never a later owner of the
                     # same field. Do not treat this as a content notification.
                     pending = plugin._pending
-                    if (pending is not None and args[1] is pending.obj and hasattr(pending, "browserSentAt")
-                        and (getattr(pending, "maskedSequence", 0)
-                             or getattr(pending.sample, "expectedBounds", None) and getattr(pending, "replacement", None))):
+                    if (pending is not None and args[1] is pending.obj and (
+                        hasattr(pending, "inverseStart") and (pending.historyDispatching or pending.historySent)
+                        or hasattr(pending, "browserSentAt") and (
+                            getattr(pending, "maskedSequence", 0) or getattr(pending, "largeCopy", None)
+                            or getattr(pending.sample, "expectedBounds", None) and getattr(pending, "replacement", None)
+                        )
+                    )):
                         if not getattr(pending, "replacementCaret", False):
                             pending.replacementCaretAt = monotonic()
                             pending.replacementCaret = True

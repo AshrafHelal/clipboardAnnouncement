@@ -17,7 +17,7 @@ from .scheduling import REPEAT_SEQUENCE, BrowserEdits, callSoon
 from .officeNotifications import OFFICE_CONFIRMATION_WINDOW, OFFICE_BURST_GAP
 from .editContext import (
     BROWSER_APPS, CLIPBOARD_UPDATE_ACTIONS, EDIT_ACTIONS, SAMPLE_SIZE, SUCCESS, _browserField,
-    _clipboardInUse, _embeddedChromium, _horizontalNavigation, _nativeChromeField, _nativeSelectForeground,
+    _clipboardInUse, _embeddedChromium, _horizontalNavigation, _nativeChromeField, _nativeSelectForeground, _rendererFocused,
     _user32, canRead, clipboardHasText, clipboardState, inputHelpActive,
 )
 from .textVerification import Snapshot, ia2CheapSnapshot
@@ -99,6 +99,7 @@ class FieldFingerprint:
 # selection and a collapsed insertion permit opposite history directions.
 _FOLLOW = {
     "selectAll": ("copy", "cut", "paste", "undo"),
+    "selectForCopy": ("copy",),
     "copy": ("copy", "cut", "paste", "undo"),
     "cut": ("cut", "undo"),
     "paste": ("cut", "undo", "redo"),
@@ -199,33 +200,43 @@ class _IA2History(NamedTuple):
     local: tuple
     selected: tuple
     group: bytes | None = None
+    renderer: bool = False
+    largeCopy: FieldFingerprint | None = None
 
     @classmethod
-    def fromPaste(cls, p):
+    def fromPaste(cls, p, copied=None):
         sample = p.sample
         length = sample.document.length
         if not getattr(p, "pasteSent", False) or not p.pasteIndependent or p.lastError:
             return None
         target, sequence = p.ia2Origin
-        # Only a single sample covering the entire field can prove equality.
+        # A complete digest or a separate whole-field copy receipt is required.
         group = None
+        largeCopy = None
         if isinstance(sample.document.digest, webVerification.GroupedText):
             line = sample.document.digest
             if not line.extent or line.field != target[1:] or sample.pasteSelection != ("paragraph", *line.extent[1]):
                 return None
             length, group = line.extent[0], line.digest
-        elif (not 0 < length <= webVerification.FIELD_LIMIT or not sample.local
+        elif length > webVerification.FIELD_LIMIT:
+            if (not copied or copied[:2] != (id(p.obj), p.generation - 1)
+                or sample.pasteSelection != ("ia2", 0, length) or not sample.local or not sample.local[1]
+                or not copied[2].selectedAtCopy or not copied[2].matches(p, sequence)):
+                return None
+            largeCopy = copied[2]
+        elif (not 0 < length or not sample.local
               or sample.local[0] != ((0, max(length, SAMPLE_SIZE)),) or not sample.local[1]):
             return None
         history = cls(p.obj, p.officeMouseTime, p.deadline, "undo", target, sequence,
-                      length, sample.local or (), sample.pasteSelection[1:], group)
+                      length, sample.local or (), sample.pasteSelection[1:], group, largeCopy=largeCopy)
         return history if history.current(p.obj, p.officeMouseTime) else None
 
     def current(self, obj, mouse):
         return (obj is self.obj is api.getFocusObject() and self.mouse == mouse and monotonic() <= self.expires
                 and self.sequence and self.sequence == _user32.GetClipboardSequenceNumber()
                 and self.target[2] and self.target == (obj.processID, obj.windowHandle, _cachedNVDAProperty(obj, "IA2UniqueID"))
-                and _nativeSelectForeground(obj, obj.windowHandle, obj.processID))
+                and (_rendererFocused(obj.windowHandle, _user32.GetForegroundWindow()) if self.renderer
+                     else _nativeSelectForeground(obj, obj.windowHandle, obj.processID)))
 
     def baseline(self, p, mouse):
         if self.group or self.direction != p.action or not self.current(p.obj, mouse) or not canRead(p.obj):
@@ -245,6 +256,13 @@ class _IA2History(NamedTuple):
             and sample.bounds == start):
             p.ia2History = self
             sample.expectedBounds = finish
+            if self.largeCopy:
+                p.largeCopy = self.largeCopy
+                if not self.renderer:
+                    p.inverseStart = monotonic()
+            return sample
+        if self.renderer or self.largeCopy:
+            # Keep the fresh ordinary comparison; never read a second baseline.
             return sample
 
 
@@ -268,6 +286,7 @@ class EditVerification:
 
     def _resetProof(self):
         self._replacement = self._fieldFingerprint = self._barHistory = None
+        self._ia2Copy = None
         self._emptyCut = None
         self._cutSource = None
         self._maskedSelection = None
@@ -433,6 +452,12 @@ class EditVerification:
             source = held.source()  # The worker may have finished during capture.
             if source:
                 return held, source
+            # A large field cannot supply a full digest. Keep the verified
+            # Select All -> Copy publication only for the immediately following Paste.
+            if (sample.largeSelectionEnd() and sample.bounds == (0, sample.document.length)
+                and held.generation + 1 == pending.generation and held.sequence
+                and held.owner == pending.processID and held.fingerprint.sequence == held.sequence):
+                pending.largeCopy = held.fingerprint
         if (held.action != "selectAll" and not copiedAll or pending.protected
             or editor is not obj or obj is not api.getFocusObject() or not isinstance(sample, Snapshot)
             or not sample.document or sample.document.backend != "ia2" or not getattr(obj, "IA2UniqueID", None)
@@ -806,7 +831,9 @@ class EditVerification:
         if not job:
             job = submit(self._publicationReader())
         selectedAtCopy = bool(
-            pending.action == "copy" and pending.clipboardUpdated and previous and previous.action == "selectAll"
+            pending.action == "copy" and pending.clipboardUpdated and previous
+            and (previous.action == "selectAll" or previous.action == "selectForCopy"
+                 and previous.fingerprint.sameField(pending, pending.officeMouseTime))
             and previous.sequence == pending.sequence and previous.current(obj, pending.generation, pending.officeMouseTime)
         )
         if not job:
@@ -835,8 +862,17 @@ class EditVerification:
         inverse = "redo" if p.action == "undo" else "undo"
         if getattr(p, "ia2Restored", False):
             self._barHistory = p.ia2History._replace(direction=inverse, expires=p.deadline)
+        elif getattr(p, "largeReplacement", False):
+            # Samples locate the range. Each inverse needs fresh evidence;
+            # only a same-field copy can use the caret-only transition.
+            target = p.processID, p.obj.windowHandle, _cachedNVDAProperty(p.obj, "IA2UniqueID")
+            self._barHistory = _IA2History(
+                p.obj, p.officeMouseTime, p.deadline, inverse, target, p.repeatTarget[REPEAT_SEQUENCE],
+                sample.document.length, sample.local, sample.unconfirmedSelection[1:], renderer=True,
+                largeCopy=getattr(p, "largeCopy", None),
+            )
         elif hasattr(p, "ia2Origin") and sample.evidence == "ia2-selection":
-            self._barHistory = _IA2History.fromPaste(p)
+            self._barHistory = _IA2History.fromPaste(p, getattr(self, "_ia2Copy", None))
         elif tagged:
             self._barHistory = None
             if identical:
@@ -904,9 +940,28 @@ class EditVerification:
         """Commit only a verified operation in the original field, after speech."""
         obj, action, sample = pending.obj, pending.action, pending.sample
         if (pending.protected or pending.generation != self._inputGeneration
-            or pending.officeMouseTime != self._officeMouseTime() or not _embeddedChromium(obj)):
+            or pending.officeMouseTime != self._officeMouseTime()):
             return
         focus = api.getFocusObject()
+        if not _embeddedChromium(obj):
+            # Unwrapped IA2 editors already verify the paste selection. Keep
+            # only metadata for a subsequent inverse of a large replacement.
+            if (action in ("selectAll", "copy") and focus is obj and appName(obj) in BROWSER_APPS
+                and _browserField(obj) and _cachedNVDAProperty(obj, "IA2UniqueID")):
+                if action == "selectAll" and pending.sheetsSelection is None:
+                    stamp = FieldFingerprint.start(pending, 0, pending.processID)
+                    stamp.expires = pending.deadline
+                    self._ia2Copy = id(obj), pending.generation, stamp
+                elif action == "copy" and pending.clipboardUpdated and pending.lastClipboardSequence:
+                    previous = getattr(self, "_ia2Copy", None)
+                    if (previous and previous[:2] == (id(obj), pending.generation - 1)
+                        and not previous[2].sequence and monotonic() <= previous[2].expires
+                        and previous[2].sameField(pending, pending.officeMouseTime)):
+                        stamp = FieldFingerprint.start(pending, pending.lastClipboardSequence, pending.processID)
+                        stamp.selectedAtCopy = True
+                        stamp.expires = pending.deadline
+                        self._ia2Copy = id(obj), pending.generation, stamp
+            return
         run = getattr(pending, "pageRun", None)
         if focus is not obj and not (
             getattr(pending, "insertOwner", 0) and run and run is self._pasteRepeats and run.combo
@@ -933,8 +988,12 @@ class EditVerification:
                 return
             sequence = _user32.GetClipboardSequenceNumber()
             if not clipboardHasText():
-                return
-            if previous and previous.owner and sequence == previous.sequence and monotonic() <= previous.expires:
+                # Only a new Copy can use this selection, never a direct Paste.
+                if not sequence or not _browserField(obj) or getattr(obj, "IAccessibleChildID", 0):
+                    return
+                action = "selectForCopy"
+                fingerprint = FieldFingerprint.start(pending, sequence, 0)
+            elif previous and previous.owner and sequence == previous.sequence and monotonic() <= previous.expires:
                 job, owner, fingerprint = previous.job, previous.owner, previous.fingerprint
             elif saved and saved.value and saved.matches(pending, sequence):
                 owner, fingerprint = saved.owner, saved

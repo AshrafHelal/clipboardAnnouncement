@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clipboard Announcement 1.2 — User guide</title>
+<title>Clipboard Announcement 1.3 — User guide</title>
 <style>
 :root { color-scheme: light dark; font: 1.125rem/1.75 system-ui, sans-serif; }
 body { max-width: 44rem; margin: 2rem auto; padding-inline: 1rem; }
@@ -12,7 +12,7 @@ kbd { white-space: nowrap; font-weight: bold; }
 </head>
 <body>
 <main>
-<h1>Clipboard Announcement 1.2</h1>
+<h1>Clipboard Announcement 1.3</h1>
 <p>Clipboard Announcement is an advanced NVDA add-on designed to provide accurate and responsive speech and braille feedback for clipboard operations and editing commands across a wide range of applications and user interfaces.</p>
 
 <h2>What makes Clipboard Announcement different?</h2>
@@ -60,6 +60,8 @@ kbd { white-space: nowrap; font-weight: bold; }
 <p>The add-on does not read the clipboard contents to detect clipboard changes and does not transmit user data to external servers.</p>
 
 <h2>Note</h2>
+<p>Some web pages block a paste but clear the selection and move the caret to its end. If this looks like a successful replacement with identical text to NVDA, you may hear “Pasted” even though the page blocked the edit.</p>
+<p>When copying files to a synced folder, “Pasted” means the files appeared in File Explorer. Check the sync service to find out whether the upload has finished.</p>
 <p>Verification capabilities depend on the information exposed by each application through its accessibility interfaces. As a result, announcement accuracy and timing may vary in certain environments. If you hear no feedback, check the destination before repeating a paste.</p>
 </main>
 </body>
